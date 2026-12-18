@@ -3,19 +3,21 @@ header('Content-Type: application/json');
 
 $host = 'developerportal.ethiotelebirr.et';
 
+$cafile = '/etc/ssl/certs/ca-certificates.crt';
+
 $context = stream_context_create([
     'ssl' => [
-        'verify_peer' => false,
-        'verify_peer_name' => false,
+        'verify_peer' => true,
+        'verify_peer_name' => true,
         'peer_name' => $host,
-        'capture_peer_cert' => true
+        'cafile' => $cafile
     ]
 ]);
 
 $errno = 0;
 $errstr = '';
 
-$socket = stream_socket_client(
+$socket = @stream_socket_client(
     "tls://$host:38443",
     $errno,
     $errstr,
@@ -27,24 +29,18 @@ $socket = stream_socket_client(
 if (!$socket) {
     echo json_encode([
         'success' => false,
-        'message' => 'TLS connection failed',
-        'error' => $errstr
-    ]);
+        'step' => 'SSL verification',
+        'error_code' => $errno,
+        'error_message' => $errstr,
+        'ca_file_exists' => file_exists($cafile),
+        'ca_file_readable' => is_readable($cafile)
+    ], JSON_PRETTY_PRINT);
     exit;
 }
-
-$params = stream_context_get_params($socket);
-$cert = $params['options']['ssl']['peer_certificate'] ?? null;
-
-$info = $cert ? openssl_x509_parse($cert) : false;
 
 fclose($socket);
 
 echo json_encode([
     'success' => true,
-    'message' => 'TLS handshake completed without certificate verification',
-    'certificate_subject' => $info['subject'] ?? null,
-    'certificate_issuer' => $info['issuer'] ?? null,
-    'certificate_valid_from' => $info['validFrom_time_t'] ?? null,
-    'certificate_valid_to' => $info['validTo_time_t'] ?? null
+    'message' => 'Telebirr SSL verification successful'
 ], JSON_PRETTY_PRINT);
