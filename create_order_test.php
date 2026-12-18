@@ -8,16 +8,13 @@ try {
     // Load phpseclib
     $autoload = _DIR_ . '/../vendor/autoload.php';
 
-    if (!file_exists($autoload)) {
-        $autoload = _DIR_ . '/vendor/autoload.php';
-    }
+$autoload = '/var/www/html/vendor/autoload.php';
 
-    if (!file_exists($autoload)) {
-        throw new Exception('Composer vendor/autoload.php not found.');
-    }
+if (!file_exists($autoload)) {
+    throw new Exception('Composer autoload file not found.');
+}
 
-    require_once $autoload;
-
+require_once $autoload;
     // Read existing environment settings
     $merchantAppId = getenv('TELEBIRR_MERCHANT_APP_ID');
     $fabricAppId   = getenv('TELEBIRR_FABRIC_APP_ID');
