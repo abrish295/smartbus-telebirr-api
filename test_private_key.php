@@ -4,30 +4,35 @@ header('Content-Type: application/json');
 $key = getenv('TELEBIRR_PRIVATE_KEY');
 
 if (!$key) {
-    echo json_encode([
+    exit(json_encode([
         'success' => false,
         'message' => 'Private key is missing'
-    ]);
-    exit;
+    ]));
 }
 
-// Handle escaped newline characters
-$key = str_replace('\\n', "\n", trim($key));
+$key = trim($key);
+$key = str_replace('\\n', "\n", $key);
+$key = trim($key, "\"'");
 
-// Load the private key without displaying it
+while (openssl_error_string() !== false) {}
+
 $privateKey = openssl_pkey_get_private($key);
 
-if ($privateKey === false) {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Private key exists but could not be loaded'
-    ]);
-    exit;
+$errors = [];
+while ($error = openssl_error_string()) {
+    $errors[] = $error;
 }
 
 echo json_encode([
-    'success' => true,
-    'message' => 'Private key loaded successfully'
-]);
+    'exists' => true,
+    'length' => strlen($key),
+    'has_begin_marker' => strpos($key, '-----BEGIN ') !== false,
+    'has_end_marker' => strpos($key, '-----END ') !== false,
+    'has_real_newlines' => strpos($key, "\n") !== false,
+    'openssl_loaded' => $privateKey !== false,
+    'openssl_errors' => $errors
+], JSON_PRETTY_PRINT);
 
-openssl_free_key($privateKey);
+if ($privateKey !== false) {
+    openssl_free_key($privateKey);
+}
