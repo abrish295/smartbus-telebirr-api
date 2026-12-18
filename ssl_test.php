@@ -2,21 +2,14 @@
 header('Content-Type: application/json');
 
 $host = 'developerportal.ethiotelebirr.et';
-$cafile = '/etc/ssl/certs/ca-certificates.crt';
-
-$warnings = [];
-
-set_error_handler(function ($severity, $message) use (&$warnings) {
-    $warnings[] = $message;
-    return true;
-});
 
 $context = stream_context_create([
     'ssl' => [
-        'verify_peer' => true,
-        'verify_peer_name' => true,
+        'verify_peer' => false,
+        'verify_peer_name' => false,
         'peer_name' => $host,
-        'cafile' => $cafile
+        'capture_peer_cert' => true,
+        'capture_peer_cert_chain' => true
     ]
 ]);
 
@@ -29,23 +22,33 @@ $socket = stream_socket_client(
     $context
 );
 
-restore_error_handler();
-
-$opensslErrors = [];
-
-while ($error = openssl_error_string()) {
-    $opensslErrors[] = $error;
+if (!$socket) {
+    echo json_encode([
+        'success' => false,
+        'error' => $errstr
+    ]);
+    exit;
 }
+
+$params = stream_context_get_params($socket);
+$chain = $params['options']['ssl']['peer_certificate_chain'] ?? [];
+
+$result = [];
+
+foreach ($chain as $index => $certificate) {
+    $info = openssl_x509_parse($certificate);
+
+    $result[] = [
+        'certificate_number' => $index + 1,
+        'subject' => $info['subject'] ?? null,
+        'issuer' => $info['issuer'] ?? null
+    ];
+}
+
+fclose($socket);
 
 echo json_encode([
-    'success' => (bool)$socket,
-    'error_message' => $errstr,
-    'warnings' => $warnings,
-    'openssl_errors' => $opensslErrors,
-    'ca_file_exists' => file_exists($cafile),
-    'ca_file_readable' => is_readable($cafile)
+    'success' => true,
+    'certificate_count' => count($result),
+    'certificate_chain' => $result
 ], JSON_PRETTY_PRINT);
-
-if ($socket) {
-    fclose($socket);
-}
