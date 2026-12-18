@@ -4,33 +4,24 @@ header('Content-Type: application/json');
 $key = getenv('TELEBIRR_PRIVATE_KEY');
 
 if (!$key) {
-    exit(json_encode([
-        'success' => false,
-        'message' => 'Private key is missing'
-    ]));
+    exit(json_encode(['success' => false, 'message' => 'Key missing']));
 }
 
-$key = trim($key);
-$key = str_replace('\\n', "\n", $key);
-$key = trim($key, "\"'");
+$key = trim(str_replace('\\n', '', $key));
+$key = preg_replace('/\s+/', '', $key);
 
-while (openssl_error_string() !== false) {}
+// Add PEM formatting around the Base64 key contents
+$pem = "-----BEGIN PRIVATE KEY-----\n"
+     . chunk_split($key, 64, "\n")
+     . "-----END PRIVATE KEY-----\n";
 
-$privateKey = openssl_pkey_get_private($key);
-
-$errors = [];
-while ($error = openssl_error_string()) {
-    $errors[] = $error;
-}
+$privateKey = openssl_pkey_get_private($pem);
 
 echo json_encode([
-    'exists' => true,
-    'length' => strlen($key),
-    'has_begin_marker' => strpos($key, '-----BEGIN ') !== false,
-    'has_end_marker' => strpos($key, '-----END ') !== false,
-    'has_real_newlines' => strpos($key, "\n") !== false,
-    'openssl_loaded' => $privateKey !== false,
-    'openssl_errors' => $errors
+    'success' => $privateKey !== false,
+    'message' => $privateKey !== false
+        ? 'Private key loaded successfully'
+        : 'Key is not valid in this PEM format'
 ], JSON_PRETTY_PRINT);
 
 if ($privateKey !== false) {
