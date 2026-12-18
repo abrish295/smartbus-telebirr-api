@@ -4,6 +4,10 @@ RUN apt-get update && apt-get install -y ca-certificates curl \
     && docker-php-ext-install mysqli pdo_mysql \
     && rm -rf /var/lib/apt/lists/*
 
+COPY gsgccr3evtlsca2025.crt /usr/local/share/ca-certificates/gsgccr3evtlsca2025.crt
+
+RUN update-ca-certificates
+
 RUN sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf \
     && sed -i 's/:80>/:10000>/' /etc/apache2/sites-available/000-default.conf
 
