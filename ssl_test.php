@@ -2,8 +2,14 @@
 header('Content-Type: application/json');
 
 $host = 'developerportal.ethiotelebirr.et';
-
 $cafile = '/etc/ssl/certs/ca-certificates.crt';
+
+$warnings = [];
+
+set_error_handler(function ($severity, $message) use (&$warnings) {
+    $warnings[] = $message;
+    return true;
+});
 
 $context = stream_context_create([
     'ssl' => [
@@ -14,10 +20,7 @@ $context = stream_context_create([
     ]
 ]);
 
-$errno = 0;
-$errstr = '';
-
-$socket = @stream_socket_client(
+$socket = stream_socket_client(
     "tls://$host:38443",
     $errno,
     $errstr,
@@ -26,21 +29,23 @@ $socket = @stream_socket_client(
     $context
 );
 
-if (!$socket) {
-    echo json_encode([
-        'success' => false,
-        'step' => 'SSL verification',
-        'error_code' => $errno,
-        'error_message' => $errstr,
-        'ca_file_exists' => file_exists($cafile),
-        'ca_file_readable' => is_readable($cafile)
-    ], JSON_PRETTY_PRINT);
-    exit;
+restore_error_handler();
+
+$opensslErrors = [];
+
+while ($error = openssl_error_string()) {
+    $opensslErrors[] = $error;
 }
 
-fclose($socket);
-
 echo json_encode([
-    'success' => true,
-    'message' => 'Telebirr SSL verification successful'
+    'success' => (bool)$socket,
+    'error_message' => $errstr,
+    'warnings' => $warnings,
+    'openssl_errors' => $opensslErrors,
+    'ca_file_exists' => file_exists($cafile),
+    'ca_file_readable' => is_readable($cafile)
 ], JSON_PRETTY_PRINT);
+
+if ($socket) {
+    fclose($socket);
+}
