@@ -6,10 +6,10 @@ ini_set('display_errors', '0');
 
 try {
     // Load phpseclib
-    $autoload = DIR . '/../vendor/autoload.php';
+    $autoload = _DIR_ . '/../vendor/autoload.php';
 
     if (!file_exists($autoload)) {
-        $autoload = DIR . '/vendor/autoload.php';
+        $autoload = _DIR_ . '/vendor/autoload.php';
     }
 
     if (!file_exists($autoload)) {
