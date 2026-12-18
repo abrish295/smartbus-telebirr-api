@@ -2,13 +2,14 @@
 header('Content-Type: application/json');
 
 $host = 'developerportal.ethiotelebirr.et';
+$cafile = '/etc/ssl/certs/ca-certificates.crt';
 
 $context = stream_context_create([
     'ssl' => [
         'verify_peer' => true,
         'verify_peer_name' => true,
         'peer_name' => $host,
-        'cafile' => '/etc/ssl/certs/ca-certificates.crt'
+        'cafile' => $cafile
     ]
 ]);
 
@@ -28,7 +29,8 @@ if (!$socket) {
     echo json_encode([
         'success' => false,
         'message' => 'SSL verification failed',
-        'error' => $errstr
+        'error_code' => $errno,
+        'error_message' => $errstr
     ], JSON_PRETTY_PRINT);
     exit;
 }
