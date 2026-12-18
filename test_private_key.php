@@ -15,6 +15,7 @@ $pem = "-----BEGIN PRIVATE KEY-----\n"
      . chunk_split($key, 64, "\n")
      . "-----END PRIVATE KEY-----\n";
 
+$privateKey = openssl_pkey_get_private($pem);
 
 echo json_encode([
     'success' => $privateKey !== false,
