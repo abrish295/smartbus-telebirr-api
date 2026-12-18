@@ -1,28 +1,30 @@
 <?php
+
 header('Content-Type: application/json');
 
-error_reporting(E_ALL);
+error_reporting(0);
 ini_set('display_errors', '0');
 
 try {
-    // Load phpseclib
-    $autoload = _DIR_ . '/../vendor/autoload.php';
 
-$autoload = '/var/www/html/vendor/autoload.php';
+    // 1. Load Composer library
+    $autoload = '/var/www/html/vendor/autoload.php';
 
-if (!file_exists($autoload)) {
-    throw new Exception('Composer autoload file not found.');
-}
+    if (!file_exists($autoload)) {
+        throw new Exception('Composer autoload file not found.');
+    }
 
-require_once $autoload;
-    // Read existing environment settings
+    require_once $autoload;
+
+    // 2. Read environment variables
     $merchantAppId = getenv('TELEBIRR_MERCHANT_APP_ID');
     $fabricAppId   = getenv('TELEBIRR_FABRIC_APP_ID');
     $shortCode     = getenv('TELEBIRR_SHORT_CODE');
     $appSecret     = getenv('TELEBIRR_APP_SECRET');
     $privateKey    = getenv('TELEBIRR_PRIVATE_KEY');
 
-    $required = [
+    // 3. Check required settings
+    $settings = [
         'TELEBIRR_MERCHANT_APP_ID' => $merchantAppId,
         'TELEBIRR_FABRIC_APP_ID'   => $fabricAppId,
         'TELEBIRR_SHORT_CODE'      => $shortCode,
@@ -32,64 +34,65 @@ require_once $autoload;
 
     $missing = [];
 
-    foreach ($required as $name => $value) {
+    foreach ($settings as $name => $value) {
         if ($value === false || trim($value) === '') {
             $missing[] = $name;
         }
     }
 
-    if (!empty($missing)) {
+    if (count($missing) > 0) {
         throw new Exception(
-            'Missing configuration: ' . implode(', ', $missing)
+            'Missing environment variables: ' .
+            implode(', ', $missing)
         );
     }
 
-    // Normalize private key if stored as raw Base64
+    // 4. Prepare private key
     $privateKey = trim($privateKey);
 
     if (strpos($privateKey, '-----BEGIN') === false) {
+
+        $privateKey = preg_replace('/\s+/', '', $privateKey);
+
         $privateKey =
             "-----BEGIN PRIVATE KEY-----\n" .
-            chunk_split(preg_replace('/\s+/', '', $privateKey), 64, "\n") .
+            chunk_split($privateKey, 64, "\n") .
             "-----END PRIVATE KEY-----";
     }
 
-    // Load RSA private key
+    // 5. Load RSA private key
     $rsa = \phpseclib3\Crypt\PublicKeyLoader::loadPrivateKey(
         $privateKey
     );
 
-    // Prepare a sample order (not sent to Telebirr)
+    // 6. Prepare sample order information
     $order = [
-        'appid' => $merchantAppId,
-        'merch_code' => $shortCode,
-        'merch_order_id' => 'TEST-' . date('YmdHis'),
-        'trade_type' => 'Checkout',
-        'title' => 'Smartbus9g Test',
+        'merch_order_id' => 'SMARTBUS-TEST-' . date('YmdHis'),
+        'title' => 'Smartbus9g Test Payment',
         'total_amount' => '1.00',
         'trans_currency' => 'ETB',
-        'timeout_express' => '120m',
-        'business_type' => 'BuyGoods',
-        'payee_identifier' => $shortCode,
-        'payee_identifier_type' => '04',
-        'payee_type' => '5000'
+        'trade_type' => 'Checkout'
     ];
 
+    // 7. Return test result
     echo json_encode([
         'success' => true,
-        'message' => 'Payment order preparation successful',
-        'private_key_loaded' => true,
+        'message' => 'Telebirr configuration and RSA private key test successful',
         'rsa_library_loaded' => true,
-        'order_prepared' => true,
-        'order_sent_to_telebirr' => false,
-        'sample_order' => $order
+        'private_key_loaded' => true,
+        'environment_variables_found' => true,
+        'sample_order_prepared' => true,
+        'real_payment_created' => false,
+        'order' => $order
     ], JSON_PRETTY_PRINT);
 
 } catch (Throwable $e) {
+
     http_response_code(500);
 
     echo json_encode([
         'success' => false,
         'message' => $e->getMessage()
     ], JSON_PRETTY_PRINT);
+
 }
