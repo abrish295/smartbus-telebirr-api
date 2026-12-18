@@ -2,20 +2,25 @@
 header('Content-Type: application/json');
 
 $host = 'developerportal.ethiotelebirr.et';
+$port = 38443;
 
 $context = stream_context_create([
     'ssl' => [
         'verify_peer' => true,
         'verify_peer_name' => true,
-        'peer_name' => $host
+        'peer_name' => $host,
+        'capture_peer_cert' => true
     ]
 ]);
 
-$socket = @stream_socket_client(
-    "ssl://$host:38443",
+$errno = 0;
+$errstr = '';
+
+$socket = stream_socket_client(
+    "tls://$host:$port",
     $errno,
     $errstr,
-    15,
+    20,
     STREAM_CLIENT_CONNECT,
     $context
 );
@@ -24,8 +29,9 @@ if (!$socket) {
     echo json_encode([
         'success' => false,
         'step' => 'SSL',
-        'message' => $errstr,
-        'error_code' => $errno
+        'error_code' => $errno,
+        'error_message' => $errstr,
+        'last_error' => error_get_last()
     ]);
     exit;
 }
