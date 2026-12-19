@@ -1,13 +1,10 @@
 <?php
 declare(strict_types=1);
 
-// Load Smartbus9g database configuration
-$db = require DIR . '/../config.php';
-
 return [
-    'db_host' => $db['db_host'],
-    'db_port' => $db['db_port'],
-    'db_name' => $db['db_name'],
-    'db_user' => $db['db_user'],
-    'db_pass' => $db['db_pass'],
+    'db_host' => getenv('DB_HOST') ?: '',
+    'db_port' => (int)(getenv('DB_PORT') ?: 3306),
+    'db_name' => getenv('DB_NAME') ?: '',
+    'db_user' => getenv('DB_USER') ?: '',
+    'db_pass' => getenv('DB_PASS') ?: '',
 ];
